@@ -206,7 +206,7 @@ async def memory_upsert(
     project: str,
     kind: str,
     title: str,
-    body: str = "",
+    body: Optional[str] = None,
     topic: Optional[list[str]] = None,
     priority: Optional[int] = None,
     importance: Optional[int] = None,
@@ -229,6 +229,15 @@ async def memory_upsert(
     user about "task #N", not the raw `id` — `id` is a single sequence
     shared by every project in the DB, so it jumps unpredictably whenever
     other projects insert nodes.
+
+    When `id` is given (update), this is a merge by presence, not a full
+    replace: `body`/`topic`/`priority`/`importance`/`depends_note` default
+    to `None`, meaning "leave as-is" — omit a field to update only the
+    fields you actually pass (e.g. retitle a task without touching its
+    body). Pass an explicit value (including `""` or `[]`) to actually
+    change or clear a field. `kind`/`title` are always required and always
+    overwritten. There is no way to clear priority/importance/depends_note
+    back to NULL through this call — archive/recreate the node for that.
     """
     project_id = await db.resolve_project_id(project)
     filed_from_id = None
@@ -238,10 +247,25 @@ async def memory_upsert(
         if filed_from_id != project_id and kind == "task":
             status = "inbox"
 
-    topic = topic or []
-    vector = await embed_one(_embeddable_text(title, body))
-
     if id is not None:
+        existing = await db.fetchrow(
+            """
+            SELECT body, topic, priority, importance, depends_note
+            FROM nodes WHERE id = $1 AND project_id = $2
+            """,
+            id,
+            project_id,
+        )
+        if existing is None:
+            raise ValueError(f"No node id={id} found in project '{project}'")
+
+        body = body if body is not None else existing["body"]
+        topic = topic if topic is not None else existing["topic"]
+        priority = priority if priority is not None else existing["priority"]
+        importance = importance if importance is not None else existing["importance"]
+        depends_note = depends_note if depends_note is not None else existing["depends_note"]
+        vector = await embed_one(_embeddable_text(title, body))
+
         row = await db.fetchrow(
             """
             UPDATE nodes SET
@@ -267,6 +291,10 @@ async def memory_upsert(
         if row is None:
             raise ValueError(f"No node id={id} found in project '{project}'")
         return dict(row)
+
+    body = body if body is not None else ""
+    topic = topic or []
+    vector = await embed_one(_embeddable_text(title, body))
 
     task_seq = await db.next_task_seq(project_id) if kind == "task" else None
 
