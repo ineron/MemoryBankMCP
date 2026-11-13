@@ -28,7 +28,42 @@ say so explicitly — that's a sign `/save` or `/workflow:update-memory` fell
 behind, not a reason to go call `memory_search` to reconstruct state
 yourself.
 
+### 2a. Check for a resume marker (multi-session task continuation)
+
+Before building the task table, check whether `memory_active`'s body
+*opens* with a resume marker: a first line of the exact form
+`RESUME_TASK: #<N>` (written by `/save`'s "Multi-session task
+continuation" step — see `.claude/commands/save.md`). This is how a task
+that spans multiple sessions says "we're mid-task, skip the backlog and
+just continue" — an explicit, opt-in signal, never inferred from prose.
+
+- **No marker, or body doesn't start with one** → proceed to step 3
+  normally (full task table, as always).
+- **Marker present** → look up task `#<N>` in `memory_tasks`'s `tasks`
+  list (`<N>` is a `task_seq`, same number shown everywhere else in this
+  file).
+  - **Found, `status="active"`** → this is continuation mode. Skip
+    building the full task table in step 3 entirely (both the `tasks` and
+    `inbox` blocks) and use the "Continuation" output format in the
+    Output section below instead of the normal one — resume that task
+    directly, using everything in `memory_active`'s body *after* the
+    marker line as the restored focus/blocker/next-step state. Still run
+    steps 4–7 unchanged (listener arming, message handling, cross-project
+    rule, checklist) — the marker only shortcuts the task listing, nothing
+    else. If `inbox` is non-empty, don't silently hide it — note the count
+    in one line (see Output section) so nothing filed from another
+    project goes unseen just because this session auto-resumed.
+  - **Not found, or found but not `status="active"` (e.g. archived)** →
+    the marker is stale, most likely a `/save` that finished the task but
+    forgot to clear the line. Fall back to the normal full table in step
+    3, and say so in one line ("resume marker pointed at #<N>, which is no
+    longer active — showing the full list instead") so the user knows to
+    re-set the marker if they're still mid-task on something else.
+
 ### 3. Task Discovery
+
+*(Skipped entirely in continuation mode — see 2a above.)*
+
 `memory_tasks` returns two lists — present both, clearly separated:
 - **`tasks`** — this project's own backlog.
 - **`inbox`** — tasks filed here from another project's session (see
@@ -117,6 +152,7 @@ the wrapper while still matching the real process.
 Monitor({
   command:     "<that python> -u -m memory_mcp.listener --project <slug>",
   description: "inter-agent messages for <slug>",
+  timeout_ms: 1800000,
   persistent:  true
 })
 ```
@@ -258,7 +294,27 @@ job — stop and reread §6 rather than proceeding.
 
 ## Output
 
-Present exactly in this format:
+**Continuation mode** (resume marker found in 2a, task still active) —
+use this format instead of the normal one, and skip straight to it
+without building the task table:
+
+---
+**Resuming task #[N]: [title]**
+
+[everything in `memory_active`'s body after the `RESUME_TASK:` line —
+the restored focus/blocker/next-step state, verbatim]
+
+**📥 N new item(s) filed from other sessions since this task started** —
+run `/start` after clearing the resume marker to review. *(omit this line
+entirely if `inbox` was empty)*
+
+**💬 Messages:** *(same table format as the normal output below; omit
+entirely if `message_inbox` returned nothing)*
+
+---
+
+**Normal mode** (no marker, or a stale one) — present exactly in this
+format:
 
 ---
 **Project:** [one line summary]

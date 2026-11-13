@@ -31,6 +31,21 @@ project slug from `.claude/settings.json` first; all calls below use it.
    `/start`. If you find yourself writing more than ~15-20 lines into
    `active`, that detail almost certainly belongs in the progress node or
    in the relevant task node's own `body`, not here.
+
+   **Multi-session task continuation (optional, opt-in):** if this
+   session's work is one stage of a larger task that will keep going in a
+   fresh session next time, prepend a `RESUME_TASK: #<task_seq>` line as
+   the *very first line* of `body`, before the usual focus/blocker/
+   next-step bullets. This is what lets the next `/start` skip the whole
+   task table and jump straight to resuming that task with this body as
+   the restored state — see `/start`'s "resume marker" step. Only set this
+   when you actually want that shortcut; it is a deliberate signal, not
+   something to add just because a task happens to be open. Ask the user
+   if it's not obvious from context whether this session is "paused,
+   continuing next time" vs. "done for now, let the next session pick
+   freely." Drop the line (write `body` without it) once that task is
+   actually finished, or once you want the next `/start` to show the full
+   list again instead of auto-resuming.
 2. **Progress log** — `memory_upsert(project, kind="progress", title="Progress
    <YYYY-MM-DD>", body=<what was completed today>)`. Each session gets its
    own progress node; unlike a growing `progress.md`, these never need
