@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Postgres-backed Memory Bank MCP server (vector + graph retrieval, scan-and-report)"
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=1.2.0",
+    "mcp>=1.2.0,<2",
     "asyncpg>=0.29",
     "pgvector>=0.3.6",
     "voyageai>=0.3.0",
