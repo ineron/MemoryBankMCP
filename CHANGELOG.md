@@ -9,6 +9,48 @@ dated section should be added alongside the commit(s) it describes, newest
 date first, in the style of [Keep a Changelog](https://keepachangelog.com/)
 (`Added`/`Changed`/`Fixed`/`Removed`).
 
+## 2026-12-12
+
+### Changed
+- `/workflow:understand` and `/workflow:plan`: when a task touches source
+  code, use the codegraph plugin (`codegraph_search`/`map`/`deps`/`issues`)
+  to learn project structure and do impact analysis instead of reading
+  files. Both note that the graph is not rebuilt automatically and should
+  be refreshed with `/scan-code` if the area changed.
+- `/save`: new step 4 runs an incremental `codegraph_build` when source
+  files changed this session and the plugin is installed, so the graph is
+  current for the next session. Skipped silently if the plugin is absent,
+  the project was never scanned, or no code changed; a build failure does
+  not block the rest of `/save`.
+
+## 2026-11-25
+
+### Fixed
+- Pinned `mcp<2` in `server/pyproject.toml` dependencies — the unbounded
+  `mcp>=1.2.0` constraint let a fresh install on a new machine pull in
+  `mcp` 2.x, which renamed `FastMCP` to `MCPServer` and broke
+  `server.py`'s `from mcp.server.fastmcp import FastMCP` import
+  (`ModuleNotFoundError` at startup). Code still targets the v1 API.
+
+## 2026-11-13
+
+### Added
+- `/save`/`/start`: opt-in multi-session task continuation. `/save` can
+  prepend a `RESUME_TASK: #<task_seq>` line to the `active` node's body
+  when a session is pausing mid-task; `/start` checks for that marker
+  before building the task table and, if the task is still active, skips
+  straight to resuming it with the restored state instead of listing the
+  full backlog — while still flagging a one-line count of any new inbox
+  items so nothing filed from another project goes unseen. A stale marker
+  (task since archived) falls back to the normal full listing.
+
+### Fixed
+- `memory_upsert`: updating a node by `id` was a full replace, silently
+  nulling `body`/`topic`/`priority`/`importance`/`depends_note` whenever a
+  call omitted them (reported by ledgyx-admin-ui, msg thread #1032).
+  Updates now merge by presence: an omitted field (`None`) preserves the
+  existing value; an explicit value (including `""`/`[]`) still applies.
+
 ## 2026-10-31
 
 ### Changed
