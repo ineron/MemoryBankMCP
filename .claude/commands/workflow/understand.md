@@ -23,6 +23,21 @@ If the task spans multiple areas, it's fine to dispatch `memory-scan` more
 than once with different queries rather than one broad query — narrow
 queries produce tighter, more useful briefs.
 
+## Code Structure (codegraph)
+
+If the task touches source code, use the codegraph plugin instead of reading
+files to learn the project's shape: `codegraph_search(project, query)` to find
+the entity's `full_path`, `codegraph_map(project, prefix)` for the
+module → class → function tree of the affected area, and `codegraph_deps` for
+what calls / is called by it. Paths are relative to the source root (e.g.
+`server.memory_search`, not `memory_mcp.server.memory_search`).
+
+The graph is only as fresh as its last `codegraph_build` (it is **not**
+rebuilt automatically). If files in the affected area changed since then
+(check `git log`/`git status`), run `/scan-code` first — it is incremental
+and cheap. If the project has no codegraph (empty map) or the task isn't
+about code, skip this section.
+
 ## Task
 Think through the task requirements and current project context to establish comprehensive understanding.
 

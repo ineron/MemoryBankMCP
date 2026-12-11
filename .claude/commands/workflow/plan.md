@@ -10,7 +10,11 @@ $ARGUMENTS
 
 ## Process
 
-1. **Technical deep dive** — validate assumptions against the code, check existing patterns/architectural constraints, review related tests. Use TodoWrite for complex analyses.
+1. **Technical deep dive** — validate assumptions against the code (for
+   impact analysis use `codegraph_deps` on each entity you plan to change to
+   see its callers/callees, and `codegraph_issues` for duplicate names or
+   cycles in the area; refresh with `/scan-code` first if the graph is stale
+   — it is not rebuilt automatically), check existing patterns/architectural constraints, review related tests. Use TodoWrite for complex analyses.
 2. **Develop 2-3 viable approaches** — for each: method and key steps, alignment with project patterns, scope of changes, estimated complexity/timeline, specific risks.
 
 **High-impact or high-risk change** (auth, schema/API contracts, security,

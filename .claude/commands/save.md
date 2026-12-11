@@ -68,6 +68,19 @@ project slug from `.claude/settings.json` first; all calls below use it.
    session — a changelog entry records what shipped, not what was
    discussed.
 
+4. **Code graph refresh** — only if the `codegraph_*` tools are available
+   (the optional plugin is installed) **and** this session changed source
+   files (`git status` / `git diff --stat` / this session's commits touch
+   code, not just docs or memory nodes). Call
+   `codegraph_build(project=<slug>, root=<absolute path to this project's
+   source root>)` so the next session's `/workflow:understand` and
+   `/workflow:plan` read a current graph. It is incremental — only files
+   whose content changed are reparsed — so it's cheap. Skip silently if the
+   tools aren't registered, the project has never been scanned (run
+   `/scan-code` once first to pick the source root), or no code changed.
+   Report the build's file/entity counts in one line; don't print the map.
+   A build failure must not block the rest of `/save` — note it and move on.
+
 Be brief and factual in `active`. Focus on what the next session needs to
 know to continue immediately; put everything else in `progress` or in the
 task's own `body` — see above.
