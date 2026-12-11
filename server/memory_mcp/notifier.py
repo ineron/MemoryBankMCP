@@ -123,6 +123,7 @@ SELECT id, to_project_id, kind
   FROM messages
  WHERE status = 'unread' AND routine_fired_at IS NULL
    AND created_at > now() - interval '{CATCHUP_MAX_AGE}'
+   AND created_at < now() - make_interval(secs => {GRACE_SECONDS})
  ORDER BY id
 """
 

@@ -11,6 +11,12 @@ date first, in the style of [Keep a Changelog](https://keepachangelog.com/)
 
 ## 2026-12-12
 
+### Fixed
+- `notifier.py`: the 5-minute catch-up sweep fired the routine for any
+  unread, unfired message regardless of age, bypassing
+  `ROUTINE_GRACE_SECONDS` (msg #1259 fired 39s after creation instead of
+  90s). `SWEEP_SQL` now only picks up messages older than the grace period.
+
 ### Changed
 - `/workflow:understand` and `/workflow:plan`: when a task touches source
   code, use the codegraph plugin (`codegraph_search`/`map`/`deps`/`issues`)
